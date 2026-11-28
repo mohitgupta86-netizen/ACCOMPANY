@@ -56,9 +56,16 @@ function indiaDate(date = new Date()) {
 function dateFromWords(text: string) {
   const lower = text.toLowerCase()
   const base = new Date(`${indiaDate()}T12:00:00+05:30`)
-  if (/\bday after tomorrow\b|परसों/.test(lower)) base.setUTCDate(base.getUTCDate() + 2)
-  else if (/\btomorrow\b|\bkal\b|कल/.test(lower)) base.setUTCDate(base.getUTCDate() + 1)
-  else if (!/\btoday\b|आज/.test(lower)) {
+  if (/\bday after tomorrow\b|परसों/.test(lower)) {
+    base.setUTCDate(base.getUTCDate() + 2)
+    return base.toISOString().slice(0, 10)
+  }
+  if (/\btomorrow\b|\bkal\b|कल/.test(lower)) {
+    base.setUTCDate(base.getUTCDate() + 1)
+    return base.toISOString().slice(0, 10)
+  }
+  if (/\btoday\b|आज/.test(lower)) return indiaDate()
+  if (!/\btoday\b|आज/.test(lower)) {
     const iso = lower.match(/\b(20\d\d-\d\d-\d\d)\b/)
     if (iso) return iso[1]
     const dmy = lower.match(/\b(\d{1,2})[\/ -](\d{1,2})(?:[\/ -](\d{2,4}))?\b/)

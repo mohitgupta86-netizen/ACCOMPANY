@@ -217,6 +217,15 @@ export default function App() {
   const setStepAndAsk = (next: Step, line = promptFor(next)) => { setStep(next); say(line) }
   const begin = () => { if (step !== 'welcome') return; setStepAndAsk('purpose') }
   const resetDemo = () => { setBooking(initialBooking()); setStep('welcome'); setMessages([{ id: messageId.current++, role: 'assistant', text: t.welcome }]); setFailures(0) }
+  const startNewVisit = () => {
+    localStorage.removeItem('accompany-booking')
+    localStorage.removeItem('accompany-step')
+    setBooking(initialBooking())
+    setMessages([])
+    setFailures(0)
+    setStep('purpose')
+    say(t.purpose)
+  }
   const changeLang = (value: Language) => {
     setLang(value)
     const greeting = copy[value].welcome
@@ -226,6 +235,7 @@ export default function App() {
 
   function handleCommand(raw: string): boolean {
     const s = raw.trim().toLowerCase()
+    if (/new demo|new booking|another visit|plan another|start over|नई यात्रा|नई बुकिंग|फिर से शुरू/.test(s)) { startNewVisit(); return true }
     if (/(change|switch|speak|बदल|बोलें).*(language|हिंदी|हिन्दी|english|अंग्रेज़ी|अंग्रेजी)|^(हिंदी में|हिन्दी में|speak hindi|speak english)$/.test(s)) {
       const nextLanguage: Language = /hindi|हिंदी|हिन्दी/.test(s) ? 'hi' : /english|अंग्रेज़ी|अंग्रेजी/.test(s) ? 'en' : lang
       if (nextLanguage !== lang) { changeLang(nextLanguage); setStatus('ready') }
@@ -237,6 +247,12 @@ export default function App() {
     if (/^(go back|back|पीछे|वापस)$/.test(s)) { const prior: Step[] = ['purpose', 'date', 'language', 'destination', 'time', 'pickup', 'duration', 'notes', 'review', 'match']; const i = prior.indexOf(step); if (i > 0) setStepAndAsk(prior[i - 1]); else say(t.unknown); return true }
     if (/^(continue|resume|जारी रखें|फिर से शुरू)$/.test(s)) { setStatus('ready'); speak(promptFor(step)); return true }
     if (/status|where are we|स्थिति|कहाँ पहुँचे/.test(s) && booking.companionId) { const line = `${t.statusQuestion}: ${booking.status}.`; say(line); return true }
+    if (step === 'track' && booking.companionId && purposeOf(s)) {
+      const next: Booking = { ...initialBooking(), purpose: purposeOf(s), date: dateFromWords(s), companionLanguage: companionLanguageOf(s), time: timeOf(s) }
+      setBooking(next)
+      setStepAndAsk(missingStep(next))
+      return true
+    }
     if (/cancel|रद्द/.test(s) && booking.companionId && step !== 'cancel-check') { setStepAndAsk('cancel-check'); return true }
     if (step === 'cancel-check') {
       if (/\byes\b|confirm|हाँ|हां|जी/.test(s)) { setBooking(initialBooking()); setStep('welcome'); say(t.cancelDone) }
@@ -257,7 +273,6 @@ export default function App() {
       else say(t.ratePrompt)
       return true
     }
-    if (step === 'track' && booking.companionId) { say(`${t.statusQuestion}: ${booking.status}.`); return true }
     if (step === 'review') {
       if (/find|companions|meet|देखें|साथी/.test(s)) { setStepAndAsk('match'); return true }
       if (/change|edit|बदल/.test(s)) { say(t.change); return true }
@@ -429,7 +444,7 @@ export default function App() {
           {step === 'purpose' && <div className="welcome-shortcuts"><span>{t.choosePurpose}</span><div className="shortcut-grid">{PURPOSES.map(({ value, hi, icon: Icon }) => <button key={value} onClick={() => { const next = { ...booking, purpose: value }; setBooking(next); setStepAndAsk(missingStep(next)) }}><Icon size={16} />{lang === 'hi' ? hi : value}</button>)}</div></div>}
           {step === 'review' && <div className="inline-actions"><button onClick={() => setStepAndAsk('match')} className="primary-mini">{t.find}<ArrowRight size={14} /></button></div>}
           {step === 'confirm' && <div className="inline-actions"><button onClick={() => updateStatus('Confirmed', 'track', t.bookingConfirmed)} className="primary-mini"><Check size={14} />{t.confirmBooking}</button><button onClick={() => setStepAndAsk('cancel-check')} className="small-link">{t.cancel}</button></div>}
-          {step === 'track' && <div className="inline-actions"><button className="status-question" onClick={() => say(`${t.statusQuestion}: ${booking.status}.`)}><CircleHelp size={14} />{t.support}</button></div>}
+          {step === 'track' && <div className="inline-actions"><button className="status-question" onClick={() => say(`${t.statusQuestion}: ${localizedStatus(booking.status, lang)}.`)}><CircleHelp size={14} />{t.support}</button><button className="primary-mini" onClick={startNewVisit}><RotateCcw size={13} />{t.restart}</button></div>}
           {step === 'rating' && <div className="inline-actions"><div className="star-buttons compact-stars">{[1,2,3,4,5].map(n => <button key={n} onClick={() => { setBooking(b => ({ ...b, rating: n })); setStep('done'); say(t.thankYou) }} aria-label={`${n} stars`}><Star size={19} /></button>)}</div><button className="small-link" onClick={() => setStep('done')}>{t.skip}</button></div>}
           <div className="composer-area"><div className="voice-area"><button className={`mic-button ${status === 'listening' ? 'recording' : ''}`} onClick={startListening} aria-label={status === 'listening' ? t.listeningOn : t.mic}><span className="mic-halo"></span>{status === 'listening' ? <MicOff size={21} /> : <Mic size={21} />}</button><div className="mic-copy"><strong>{status === 'listening' ? t.listeningOn : t.mic}</strong><span>{recognitionAvailable ? t.clickToStart : t.typedFallback}</span></div><span className={`state-dot ${status}`}></span></div><form className="text-composer" onSubmit={e => { e.preventDefault(); submit() }}><input ref={inputRef} value={text} onChange={e => setText(e.target.value)} placeholder={t.type} aria-label={t.message} /><button type="submit" disabled={!text.trim()} aria-label={t.send}><Send size={16} /></button></form><div className="composer-foot"><span>{t.external}</span><span><ShieldCheck size={12} /> {t.saved}</span></div></div>
         </aside>

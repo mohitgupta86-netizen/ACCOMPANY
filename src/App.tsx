@@ -97,10 +97,10 @@ function purposeOf(text: string) {
 }
 function companionLanguageOf(text: string) {
   const t = text.toLowerCase()
-  if (/\b(hindi|हिंदी|हिन्दी)\b/.test(t)) return 'Hindi'
-  if (/\b(telugu|तेलुगु)\b/.test(t)) return 'Telugu'
-  if (/\b(english|अंग्रेज़ी|अंग्रेजी)\b/.test(t)) return 'English'
-  if (/\b(any|either|कोई भी|कोई भाषा)\b/.test(t)) return 'Any'
+  if (/\bhindi\b|हिंदी|हिन्दी/.test(t)) return 'Hindi'
+  if (/\btelugu\b|तेलुगु/.test(t)) return 'Telugu'
+  if (/\benglish\b|अंग्रेज़ी|अंग्रेजी/.test(t)) return 'English'
+  if (/\b(any|either)\b|कोई भी|कोई भाषा/.test(t)) return 'Any'
   return ''
 }
 function timeOf(text: string) {

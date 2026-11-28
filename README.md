@@ -1,0 +1,2 @@
+# ACCOMPANY
+SCALAR and WISPRFLOW Hackathon

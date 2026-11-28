@@ -2,6 +2,8 @@
 
 A mobile-friendly, voice-first demo that helps senior citizens plan an outing with a fictional companion. This is a hackathon prototype: it creates local demo bookings only, takes no payment, and does not provide medical care.
 
+See [PROJECT_GUIDE.md](PROJECT_GUIDE.md) for step-by-step run instructions, the submission checklist, architecture diagrams, and a plain-language file guide.
+
 ## Start the app
 
 Run the full app with Docker Compose:
